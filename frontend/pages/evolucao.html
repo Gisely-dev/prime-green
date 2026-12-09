@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Evolução | Prime Clube</title>
+
+    <link rel="stylesheet" href="../styles/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <h1>Prime Clube</h1>
+            <nav>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="perfil.html">Perfil</a>
+                <a href="medidas.html">Medidas</a>
+                <a href="treinos.html">Treinos</a>
+                <a href="historico.html">Histórico</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <h2>Evolução física</h2>
+            <p>Acompanhe os indicadores da sua jornada.</p>
+
+            <div id="progress-message"></div>
+
+            <div id="progress-content" hidden>
+
+                <div class="card">
+                    <h3>Resumo de medidas</h3>
+
+                    <p>
+                        <strong>Primeiro peso registrado:</strong>
+                        <span id="first-weight">--</span> kg
+                    </p>
+
+                    <p>
+                        <strong>Peso mais recente:</strong>
+                        <span id="latest-weight">--</span> kg
+                    </p>
+
+                    <p>
+                        <strong>Variação de peso:</strong>
+                        <span id="weight-change">--</span> kg
+                    </p>
+
+                    <p>
+                        <strong>Total de registros:</strong>
+                        <span id="total-measurements">0</span>
+                    </p>
+                </div>
+
+                <div class="card">
+                    <h3>Treinos realizados</h3>
+
+                    <p>
+                        <strong>Total de treinos:</strong>
+                        <span id="total-workouts">0</span>
+                    </p>
+
+                    <p>
+                        <strong>Duração média:</strong>
+                        <span id="average-duration">0</span> minutos
+                    </p>
+
+                    <p>
+                        <strong>Último treino:</strong>
+                        <span id="latest-workout">Nenhum</span>
+                    </p>
+                </div>
+
+            </div>
+
+            <a href="dashboard.html" class="btn">
+                Voltar ao dashboard
+            </a>
+        </section>
+    </main>
+
+    <script type="module">
+
+        import { auth } from "../scripts/firebase.js";
+        import { getProgressSummary } from "../scripts/progress.js";
+
+        import {
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+        const message = document.getElementById("progress-message");
+        const content = document.getElementById("progress-content");
+
+        onAuthStateChanged(auth, async (user) => {
+
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            try {
+                const progress = await getProgressSummary();
+
+                content.hidden = false;
+
+                if (progress.firstMeasurement) {
+                    document.getElementById("first-weight").textContent =
+                        progress.firstMeasurement.weight;
+
+                    document.getElementById("latest-weight").textContent =
+                        progress.latestMeasurement.weight;
+
+                    document.getElementById("weight-change").textContent =
+                        progress.weightChange.toFixed(2);
+                } else {
+                    message.textContent =
+                        "Ainda não existem registros de medidas.";
+                }
+
+                document.getElementById("total-measurements").textContent =
+                    progress.totalMeasurements;
+
+                document.getElementById("total-workouts").textContent =
+                    progress.totalWorkouts;
+
+                document.getElementById("average-duration").textContent =
+                    progress.averageDuration;
+
+                document.getElementById("latest-workout").textContent =
+                    progress.latestWorkout
+                        ? progress.latestWorkout.workoutTitle
+                        : "Nenhum treino registrado";
+
+            } catch (error) {
+                console.error(error);
+
+                message.textContent =
+                    "Não foi possível carregar os dados de evolução.";
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
