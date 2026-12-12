@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fotos de evolução | Prime Clube</title>
+
+    <link rel="stylesheet" href="../styles/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <h1>Prime Clube</h1>
+
+            <nav>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="perfil.html">Perfil</a>
+                <a href="medidas.html">Medidas</a>
+                <a href="treinos.html">Treinos</a>
+                <a href="historico.html">Histórico</a>
+                <a href="evolucao.html">Evolução</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="card">
+            <h2>Fotos de evolução</h2>
+
+            <p>
+                Registre e acompanhe suas fotos ao longo do tempo.
+            </p>
+
+            <form id="photo-form">
+
+                <label for="image-url">Endereço da imagem</label>
+                <input
+                    type="url"
+                    id="image-url"
+                    placeholder="https://exemplo.com/imagem.jpg"
+                    required
+                >
+
+                <label for="description">Descrição</label>
+                <textarea
+                    id="description"
+                    placeholder="Ex.: Primeiro mês de acompanhamento"
+                ></textarea>
+
+                <button type="submit">
+                    Registrar foto
+                </button>
+
+            </form>
+
+            <p id="photo-message"></p>
+        </section>
+
+        <section class="card">
+            <h2>Meus registros</h2>
+
+            <div id="photo-list">
+                <p>Carregando registros...</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+
+        import { auth } from "../scripts/firebase.js";
+
+        import {
+            saveProgressPhoto,
+            getProgressPhotos
+        } from "../scripts/progressPhotos.js";
+
+        import {
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+        const form = document.getElementById("photo-form");
+        const message = document.getElementById("photo-message");
+        const photoList = document.getElementById("photo-list");
+
+        // Exibe os registros cadastrados
+        async function loadPhotos() {
+            try {
+                const photos = await getProgressPhotos();
+
+                photoList.innerHTML = "";
+
+                if (photos.length === 0) {
+                    photoList.textContent =
+                        "Você ainda não possui fotos registradas.";
+                    return;
+                }
+
+                photos.forEach(photo => {
+                    const article = document.createElement("article");
+
+                    const image = document.createElement("img");
+                    image.src = photo.imageUrl;
+                    image.alt = photo.description || "Foto de evolução";
+                    image.loading = "lazy";
+                    image.referrerPolicy = "no-referrer";
+
+                    const description = document.createElement("p");
+                    description.textContent =
+                        photo.description || "Sem descrição";
+
+                    const date = document.createElement("p");
+
+                    const recordedDate = photo.recordedAt?.toDate?.();
+
+                    date.textContent = recordedDate
+                        ? recordedDate.toLocaleDateString("pt-BR")
+                        : "Data não disponível";
+
+                    article.append(image, description, date);
+                    photoList.appendChild(article);
+                });
+
+            } catch (error) {
+                console.error(error);
+
+                photoList.textContent =
+                    "Não foi possível carregar suas fotos.";
+            }
+        }
+
+        // Verifica a autenticação do usuário
+        onAuthStateChanged(auth, async user => {
+
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            await loadPhotos();
+
+        });
+
+        // Registra uma nova foto
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            message.textContent = "Registrando foto...";
+
+            try {
+                await saveProgressPhoto({
+                    imageUrl: document.getElementById("image-url").value,
+                    description: document.getElementById("description").value
+                });
+
+                message.textContent =
+                    "Registro realizado com sucesso!";
+
+                form.reset();
+
+                await loadPhotos();
+
+            } catch (error) {
+                console.error(error);
+
+                message.textContent =
+                    error.message || "Erro ao registrar a foto.";
+            }
+        });
+
+    </script>
+
+</body>
+</html>
